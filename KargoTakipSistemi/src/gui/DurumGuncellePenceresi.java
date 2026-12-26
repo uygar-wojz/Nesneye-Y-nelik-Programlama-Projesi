@@ -1,0 +1,115 @@
+package gui;
+
+import java.awt.*;
+import java.io.UncheckedIOException;
+import javax.swing.*;
+import model.KargoBilgisi;
+import model.KargoDurumu;
+import model.KargoGorevlisi;
+import servis.KargoServisi;
+
+public final class DurumGuncellePenceresi extends JDialog {
+    private static final long serialVersionUID = 1L;
+
+    private final transient KargoServisi kargoServisi;
+    private final transient KargoGorevlisi gorevli;
+    private final JComboBox<String> takipKutusu = new JComboBox<>();
+    private final JLabel alici = new JLabel();
+    private final JLabel simdiki = new JLabel();
+    private final JLabel sonraki = new JLabel();
+    private final JTextField aciklama = new JTextField(23);
+    private final JButton kaydet = Arayuz.dugme("Durumu Güncelle", true);
+
+    public DurumGuncellePenceresi(Window sahip, KargoServisi kargoServisi,
+            KargoGorevlisi gorevli, String takipNo) {
+        super(sahip, "Kargo Durumu Güncelle");
+        this.kargoServisi = kargoServisi;
+        this.gorevli = gorevli;
+
+        JPanel panel = Arayuz.govde();
+        panel.add(Arayuz.baslik("Kargo hareketi"), BorderLayout.NORTH);
+
+        for (KargoBilgisi kargo : kargoServisi.tumKargolar(gorevli)) {
+            if (kargo.getGuncelDurum().sonrakiDurum() != null) {
+                takipKutusu.addItem(kargo.getTakipNo());
+            }
+        }
+        if (takipNo != null) {
+            takipKutusu.setSelectedItem(takipNo);
+            takipKutusu.setEnabled(false);
+        }
+
+        JPanel form = new JPanel(new GridLayout(5, 1, 0, 8));
+        takipKutusu.setPreferredSize(new Dimension(325, 36));
+        form.add(Arayuz.satir("Takip numarası", takipKutusu));
+        form.add(Arayuz.satir("Alıcı", alici));
+        form.add(Arayuz.satir("Güncel durum", simdiki));
+        sonraki.setForeground(Arayuz.MINT);
+        form.add(Arayuz.satir("Sonraki durum", sonraki));
+        form.add(Arayuz.satir("Hareket açıklaması", aciklama));
+        panel.add(form, BorderLayout.CENTER);
+
+        JButton iptal = Arayuz.dugme("Kapat", false);
+        iptal.addActionListener(e -> dispose());
+        kaydet.addActionListener(e -> durumGuncelle());
+        panel.add(Arayuz.dugmeler(iptal, kaydet), BorderLayout.SOUTH);
+
+        takipKutusu.addActionListener(e -> secimiGoster());
+        secimiGoster();
+        Arayuz.hazirla(this, panel);
+    }
+
+    private KargoBilgisi secilenKargo() {
+        String takipNo = (String) takipKutusu.getSelectedItem();
+        return kargoServisi.kargoSorgula(takipNo)
+                .orElseThrow(() -> new IllegalArgumentException("Kargo bulunamadı."));
+    }
+
+    private void secimiGoster() {
+        aciklama.setText("");
+        if (takipKutusu.getItemCount() == 0) {
+            takipKutusu.setEnabled(false);
+            simdiki.setText("Güncellenecek aktif kargo yok.");
+            kaydet.setEnabled(false);
+            aciklama.setEnabled(false);
+            return;
+        }
+
+        KargoBilgisi kargo = secilenKargo();
+        KargoDurumu yeni = kargo.getGuncelDurum().sonrakiDurum();
+        alici.setText(kargo.getAlici().getAd() + " (" + kargo.getAlici().getSehir() + ")");
+        simdiki.setText(kargo.getGuncelDurum().getEtiket());
+        sonraki.setText(yeni == null ? "Teslimat tamamlandı." : yeni.getEtiket());
+        kaydet.setEnabled(yeni != null);
+        aciklama.setEnabled(yeni != null);
+    }
+
+    private void durumGuncelle() {
+        try {
+            KargoBilgisi kargo = secilenKargo();
+            KargoDurumu yeni = kargo.getGuncelDurum().sonrakiDurum();
+            if (yeni == null) {
+                secimiGoster();
+                return;
+            }
+            if (aciklama.getText().isBlank()) {
+                aciklama.requestFocusInWindow();
+                throw new IllegalArgumentException("Hareket açıklamasını girin.");
+            }
+
+            String soru = kargo.getTakipNo() + " numaralı kargonun yeni durumu “"
+                    + yeni.getEtiket() + "” olarak kaydedilsin mi?";
+            if (JOptionPane.showConfirmDialog(this, soru, "Durumu onayla",
+                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+                return;
+            }
+
+            kargoServisi.durumGuncelle(gorevli, kargo.getTakipNo(), yeni, aciklama.getText());
+            JOptionPane.showMessageDialog(this, "Yeni durum: " + yeni.getEtiket(),
+                    "Hareket kaydedildi", JOptionPane.INFORMATION_MESSAGE);
+            dispose();
+        } catch (IllegalArgumentException | UncheckedIOException hata) {
+            Arayuz.hata(this, hata.getMessage());
+        }
+    }
+}
