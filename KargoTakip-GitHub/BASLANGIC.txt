@@ -1,0 +1,56 @@
+KARGO TAKİP VE YÖNETİM SİSTEMİ
+==============================
+
+1. ZIP dosyasını açtıysanız önce tüm klasörü yazılabilir bir konuma çıkarın.
+2. Pencereli uygulama için Baslat.cmd dosyasına çift tıklayın.
+   Konsol uygulaması için Konsol.cmd dosyasına çift tıklayın.
+3. Diğer arayüze geçmeden önce açık uygulamayı kapatın.
+   Her iki sürüm aynı klasördeki kayıtları kullanır.
+
+Windows x64 paketinde Java çalışma ortamı bulunur. Küçük kaynak paketinde
+ve masaüstündeki geliştirme klasöründe Java 11 veya daha yenisi gerekir.
+
+İLK GÖNDERİ
+-----------
+Görevli Girişi düğmesine basmadan önce adınızı yazın.
+Müşteri Ekle ekranında bir gönderici ve bir alıcı kaydedin.
+Kargo Oluştur ekranında bu iki kişiyi seçin, paket açıklamasını girin
+ve bilgileri onaylayın. Oluşan KRG- ile başlayan takip numarasını kopyalayın.
+
+Kargoları Listele ekranında satırı seçin. Durumu Güncelle ile açıklama
+girin ve onaylayın. Hareket Geçmişi düğmesi bütün adımları gösterir.
+Ana Menü üzerinden takip numarasını Gönderici veya Alıcı alanına yazarak
+müşteri görünümlerini deneyin.
+
+Kargoları Listele açıldığında aktif kargolar görünür. Teslim edilenleri
+görmek için Teslim edilenler, tüm kayıtlar için Tümü seçeneğini kullanın.
+Teslimden sonra da takip numarasıyla sorgulama yapabilirsiniz.
+
+ALICI TALEPLERİ VE İADE
+-----------------------
+Alıcı Girişi ekranında Evdeyim, Komşuya bırak, Şubeden alacağım,
+Teslimatı geciktir ve İptal et teslimden önce, İade et teslimden sonra
+kullanılır. Alıcının telefonunun son 4 hanesi sorulur.
+Talebi görevli Kargo Durumu Güncelle ekranında işleme alır.
+İade ve iptaller listede İade ve iptal seçeneğiyle görünür.
+
+TESLİM GEÇMİŞİNİ TEMİZLEME
+--------------------------
+Kargoları Listele ekranında Teslim edilenler seçeneğini işaretleyin.
+Geçmişi Temizle düğmesine basıp ekrandaki kargo sayısını kontrol edin.
+Teslim Edilenleri Sil ile onaylarsanız teslim edilmiş tüm kargolar ve
+hareketleri kalıcı olarak silinir. Bu kargolar artık sorgulanamaz.
+Aktif kargolar, iadeler ve müşteri kayıtları korunur. İptal ile vazgeçebilirsiniz.
+
+SUNUM VE DÜZENLEME
+------------------
+Kaynak kod src klasöründedir. VS Code'da src klasörünün üstündeki
+KargoTakipSistemi klasörünü açın. Kod değişikliklerini JAR'a aktarmak
+için uygulamayı kapatıp JDK 11 veya üzeriyle Derle.cmd dosyasını çalıştırın.
+
+Ayrıntılı kullanım ve örnek senaryo README.md dosyasındadır.
+UML diyagramı belgeler/UML.pdf ve düzenlenebilir kaynağı belgeler/UML.puml
+dosyalarındadır. ZIP paketleri kişisel kayıt içermeden başlar.
+
+Yerel ders uygulamasında görevli adı işlem günlüğü içindir. Parola ile
+kimlik doğrulaması yapılmaz. Gerçek müşteri bilgilerini paylaşmayın.

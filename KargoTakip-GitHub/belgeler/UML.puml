@@ -1,0 +1,407 @@
+@startuml 01
+' UML görünümü. Tekrarlanan türler farklı ilişkileri gösterir.
+hide empty members
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #32516B
+skinparam classBorderColor #32516B
+skinparam classHeaderBackgroundColor #E8F1FA
+skinparam classBackgroundColor #FFFFFF
+title Kullanıcılar ve kargo hareketleri
+caption Her kargonun bir göndericisi ve bir alıcısı vardır. Hareket geçmişi kabul ile başlar ve teslimle sona erer.
+
+abstract class "model.Kullanici" as Kullanici {
+    - ad: String
+    + getAd(): String
+    {abstract} + kargoYonetebilirMi(): boolean
+}
+
+class "model.KargoGorevlisi" as KargoGorevlisi {
+    + kargoYonetebilirMi(): boolean
+    + toString(): String
+}
+
+abstract class "model.Musteri" as Musteri {
+    - telefon: String
+    - sehir: String
+    - adres: String
+    + getTelefon(): String
+    + getSehir(): String
+    + getAdres(): String
+    + kargoYonetebilirMi(): boolean
+}
+
+class "model.Gonderici" as Gonderici {
+}
+
+class "model.Alici" as Alici {
+}
+
+interface "model.KargoBilgisi" as KargoBilgisi {
+    + getTakipNo(): String
+    + getGonderici(): Gonderici
+    + getAlici(): Alici
+    + getPaketAciklamasi(): String
+    + getHareketGecmisi(): List<KargoHareketi>
+    + getGuncelDurum(): KargoDurumu
+}
+
+class "model.Kargo" as Kargo {
+    - takipNo: String
+    - gonderici: Gonderici
+    - alici: Alici
+    - paketAciklamasi: String
+    - hareketGecmisi: List<KargoHareketi>
+    + hareketEkle(KargoHareketi): void
+    - sonHareket(): KargoHareketi
+}
+
+enum "model.KargoDurumu" as KargoDurumu {
+    KABUL_EDILDI
+    YOLDA
+    DAGITIMDA
+    TESLIM_EDILDI
+    + getEtiket(): String
+    + sonrakiDurum(): KargoDurumu
+    + gecebilirMi(KargoDurumu): boolean
+}
+
+class "model.KargoHareketi" as KargoHareketi {
+    - tarihSaat: LocalDateTime
+    - durum: KargoDurumu
+    - aciklama: String
+    - islemYapan: String
+    + getTarihSaat(): LocalDateTime
+    + getDurum(): KargoDurumu
+    + getAciklama(): String
+    + getIslemYapan(): String
+}
+
+KargoGorevlisi --|> Kullanici
+Musteri --|> Kullanici
+Gonderici --|> Musteri
+Alici --|> Musteri
+Kargo ..|> KargoBilgisi
+Kargo "0..*" --> "1" Gonderici
+Kargo "0..*" --> "1" Alici
+Kargo "1" *-- "1..4" KargoHareketi
+KargoHareketi "0..*" --> "1" KargoDurumu : durum
+@enduml
+
+@startuml 02
+' UML görünümü. Tekrarlanan türler farklı ilişkileri gösterir.
+hide empty members
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #32516B
+skinparam classBorderColor #32516B
+skinparam classHeaderBackgroundColor #E8F1FA
+skinparam classBackgroundColor #FFFFFF
+title Servisler ve yetki denetimi
+caption Takip numarasıyla sorgu herkese açıktır. Müşteri işlemleri, kargo oluşturma, listeleme ve güncelleme görevli yetkisi gerektirir.
+
+interface "depo.KargoDeposu" as KargoDeposu {
+    + kaydet(Kargo): void
+    + bul(String): Optional<Kargo>
+    + tumu(): List<Kargo>
+}
+
+interface "servis.TakipNoUretici" as TakipNoUretici {
+    + uret(): String
+}
+
+interface "depo.MusteriDeposu<T>" as MusteriDeposu {
+    + kaydet(T): void
+    + bul(String): Optional<T>
+    + tumu(): List<T>
+}
+
+class "servis.KargoServisi" as KargoServisi {
+    - depo: KargoDeposu
+    - uretici: TakipNoUretici
+    + kargoOlustur(Kullanici, Gonderici, Alici, String): KargoBilgisi
+    + kargoSorgula(String): Optional<KargoBilgisi>
+    + tumKargolar(Kullanici): List<KargoBilgisi>
+    + durumGuncelle(Kullanici, String, KargoDurumu, String): void
+    - kargoBul(String): Optional<Kargo>
+    - takipNoUret(): String
+}
+
+class "servis.MusteriServisi" as MusteriServisi {
+    - gondericiDeposu: MusteriDeposu<Gonderici>
+    - aliciDeposu: MusteriDeposu<Alici>
+    + gondericiEkle(Kullanici, String, String, String, String): Gonderici
+    + aliciEkle(Kullanici, String, String, String, String): Alici
+    + gondericiBul(Kullanici, String): Optional<Gonderici>
+    + aliciBul(Kullanici, String): Optional<Alici>
+    + tumGondericiler(Kullanici): List<Gonderici>
+    + tumAlicilar(Kullanici): List<Alici>
+}
+
+interface "model.KargoBilgisi" as KargoBilgisi {
+    + getTakipNo(): String
+    + getGuncelDurum(): KargoDurumu
+}
+
+class "servis.YetkiKontrolu" as YetkiKontrolu {
+    {static} ~ kargoYonetimiGerekli(Kullanici): void
+}
+
+abstract class "model.Kullanici" as Kullanici {
+    + getAd(): String
+    {abstract} + kargoYonetebilirMi(): boolean
+}
+
+KargoServisi --> "1" KargoDeposu : depo
+KargoServisi --> "1" TakipNoUretici : üretici
+MusteriServisi --> "1" MusteriDeposu : gönderici deposu
+MusteriServisi --> "1" MusteriDeposu : alıcı deposu
+KargoServisi ..> KargoBilgisi : döndürür
+KargoServisi ..> YetkiKontrolu : çağırır
+MusteriServisi ..> YetkiKontrolu : çağırır
+YetkiKontrolu ..> Kullanici : denetler
+@enduml
+
+@startuml 03
+' UML görünümü. Tekrarlanan türler farklı ilişkileri gösterir.
+hide empty members
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #32516B
+skinparam classBorderColor #32516B
+skinparam classHeaderBackgroundColor #E8F1FA
+skinparam classBackgroundColor #FFFFFF
+title Depolar ve hareket günlüğü
+caption Kargolar takip numarasıyla, müşteriler telefon numarasıyla bulunur. T, Musteri sınıfından türeyen gönderici veya alıcı tipidir.
+
+class "depo.BellekMusteriDeposu<T>" as BellekMusteriDeposu {
+    - kayitlar: Map<String, T>
+    + kaydet(T): void
+}
+
+class "depo.BellekKargoDeposu" as BellekKargoDeposu {
+    - kayitlar: Map<String, Kargo>
+    + kaydet(Kargo): void
+}
+
+class "model.KargoHareketi" as KargoHareketi {
+    - tarihSaat: LocalDateTime
+    - durum: KargoDurumu
+}
+
+interface "depo.MusteriDeposu<T>" as MusteriDeposu {
+    + kaydet(T): void
+    + bul(String): Optional<T>
+    + tumu(): List<T>
+}
+
+interface "depo.KargoDeposu" as KargoDeposu {
+    + kaydet(Kargo): void
+    + bul(String): Optional<Kargo>
+    + tumu(): List<Kargo>
+}
+
+interface "log.HareketLogu" as HareketLogu {
+    + ekle(String, KargoHareketi): void
+    + oku(String): List<KargoHareketi>
+}
+
+class "depo.DosyaMusteriDeposu<T>" as DosyaMusteriDeposu {
+    - dosya: Path
+    - kayitlar: Map<String, T>
+    + kaydet(T): void
+}
+
+class "depo.DosyaKargoDeposu" as DosyaKargoDeposu {
+    - dosya: Path
+    - log: HareketLogu
+    - kayitlar: Map<String, Kargo>
+    + kaydet(Kargo): void
+}
+
+class "log.DosyaHareketLogu" as DosyaHareketLogu {
+    - dosya: Path
+    + ekle(String, KargoHareketi): void
+    + oku(String): List<KargoHareketi>
+}
+
+class "log.SatirDosyasi" as SatirDosyasi {
+    {static} + satir(String...): String
+    {static} + ekle(Path, String): void
+    {static} + ekle(Path, String, Runnable): void
+}
+
+DosyaMusteriDeposu ..|> MusteriDeposu
+DosyaKargoDeposu ..|> KargoDeposu
+DosyaHareketLogu ..|> HareketLogu
+BellekMusteriDeposu ..|> MusteriDeposu
+BellekKargoDeposu ..|> KargoDeposu
+HareketLogu ..> KargoHareketi : okur ve yazar
+DosyaKargoDeposu --> "1" HareketLogu : log
+DosyaMusteriDeposu ..> SatirDosyasi : satır ekler
+DosyaKargoDeposu ..> SatirDosyasi : satır ekler
+DosyaHareketLogu ..> SatirDosyasi : satır ekler
+@enduml
+
+@startuml 04
+' UML görünümü. Tekrarlanan türler farklı ilişkileri gösterir.
+hide empty members
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #32516B
+skinparam classBorderColor #32516B
+skinparam classHeaderBackgroundColor #E8F1FA
+skinparam classBackgroundColor #FFFFFF
+title Uygulamanın başlatılması
+caption Konsol ve Swing aynı servisleri kullanır. Uygulama, veri klasörünü oturum boyunca kilitler ve kapanırken serbest bırakır.
+
+class "gui.AnaPencere" as AnaPencere {
+    {static} + main(String[]): void
+    {static} - pencereyiGoster(): void
+}
+
+interface "java.lang.AutoCloseable" as AutoCloseable {
+    + close(): void
+}
+
+class "arayuz.KonsolUygulamasi" as KonsolUygulamasi {
+    - giris: Scanner
+    - cikis: PrintWriter
+    {static} + main(String[]): void
+    + calistir(): void
+    - kargoSorgula(): void
+}
+
+class "servis.KargoServisi" as KargoServisi {
+    - depo: KargoDeposu
+    - uretici: TakipNoUretici
+    + kargoSorgula(String): Optional<KargoBilgisi>
+}
+
+class "servis.UygulamaServisleri" as UygulamaServisleri {
+    - kilitDosyasi: FileChannel
+    - kargoServisi: KargoServisi
+    - musteriServisi: MusteriServisi
+    + getKargoServisi(): KargoServisi
+    + getMusteriServisi(): MusteriServisi
+    + close(): void
+}
+
+class "servis.MusteriServisi" as MusteriServisi {
+    - gondericiDeposu: MusteriDeposu<Gonderici>
+    - aliciDeposu: MusteriDeposu<Alici>
+    + tumAlicilar(Kullanici): List<Alici>
+}
+
+interface "servis.TakipNoUretici" as TakipNoUretici {
+    + uret(): String
+}
+
+class "servis.RastgeleTakipNoUretici" as RastgeleTakipNoUretici {
+    - random: Random
+    + uret(): String
+}
+
+class "depo.DosyaKargoDeposu" as DosyaKargoDeposu {
+    - dosya: Path
+    + kaydet(Kargo): void
+}
+
+class "log.DosyaHareketLogu" as DosyaHareketLogu {
+    - dosya: Path
+    + ekle(String, KargoHareketi): void
+}
+
+class "depo.DosyaMusteriDeposu<T>" as DosyaMusteriDeposu {
+    - dosya: Path
+    + kaydet(T): void
+}
+
+UygulamaServisleri ..|> AutoCloseable
+AnaPencere ..> UygulamaServisleri : açar
+KonsolUygulamasi ..> UygulamaServisleri : açar
+UygulamaServisleri --> "1" KargoServisi
+UygulamaServisleri --> "1" MusteriServisi
+KargoServisi --> "1" TakipNoUretici : üretici
+RastgeleTakipNoUretici ..|> TakipNoUretici
+UygulamaServisleri ..> RastgeleTakipNoUretici : oluşturur
+UygulamaServisleri ..> DosyaKargoDeposu : oluşturur
+UygulamaServisleri ..> DosyaHareketLogu : oluşturur
+UygulamaServisleri ..> DosyaMusteriDeposu : iki depo oluşturur
+@enduml
+
+@startuml 05
+' UML görünümü. Tekrarlanan türler farklı ilişkileri gösterir.
+hide empty members
+hide circle
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName SansSerif
+skinparam ArrowColor #32516B
+skinparam classBorderColor #32516B
+skinparam classHeaderBackgroundColor #E8F1FA
+skinparam classBackgroundColor #FFFFFF
+title Swing pencereleri
+caption Ana menüde takip numarasıyla sorgu yapılır. Görevli paneli müşteri, gönderi ve durum işlemlerini ayrı pencerelerde açar.
+
+class "gui.AnaPencere" as AnaPencere {
+    {static} + main(String[]): void
+    {static} - pencereyiGoster(): void
+}
+
+class "gui.Arayuz" as Arayuz {
+    {static} ~ ayarla(): void
+    {static} ~ dugme(String, boolean): JButton
+    {static} ~ hazirla(JDialog, JPanel): void
+    {static} ~ hata(Component, String): void
+}
+
+class "gui.GorevliPaneli" as GorevliPaneli {
+}
+
+class "javax.swing.JPanel" as JPanel {
+}
+
+class "gui.KargoSorgulaPenceresi" as KargoSorgulaPenceresi {
+}
+
+class "gui.KargoListelePenceresi" as KargoListelePenceresi {
+}
+
+class "gui.DurumGuncellePenceresi" as DurumGuncellePenceresi {
+}
+
+class "gui.MusteriEklePenceresi" as MusteriEklePenceresi {
+}
+
+class "gui.KargoOlusturPenceresi" as KargoOlusturPenceresi {
+}
+
+class "javax.swing.JDialog" as JDialog {
+}
+
+AnaPencere ..> Arayuz : kullanır
+AnaPencere ..> GorevliPaneli : açar
+GorevliPaneli --|> JPanel
+GorevliPaneli ..> Arayuz : kullanır
+AnaPencere ..> KargoSorgulaPenceresi : takip sorgusu
+GorevliPaneli ..> KargoListelePenceresi : liste
+GorevliPaneli ..> DurumGuncellePenceresi : güncelleme
+GorevliPaneli ..> MusteriEklePenceresi : müşteri
+GorevliPaneli ..> KargoOlusturPenceresi : kargo
+KargoListelePenceresi ..> KargoSorgulaPenceresi : detay
+KargoListelePenceresi ..> DurumGuncellePenceresi : seçili kargo
+KargoSorgulaPenceresi --|> JDialog
+KargoListelePenceresi --|> JDialog
+DurumGuncellePenceresi --|> JDialog
+MusteriEklePenceresi --|> JDialog
+KargoOlusturPenceresi --|> JDialog
+@enduml
